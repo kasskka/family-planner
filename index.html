@@ -115,11 +115,11 @@ textarea{min-height:90px;resize:vertical}
 .sw i{display:block;width:100%;height:22px;border-radius:7px}
 .sw[aria-pressed=true]{border-color:var(--edge)}
 header .wrap{position:relative}
-.tabs{display:flex;gap:6px;background:var(--card);border:2px solid var(--edge);border-radius:16px;padding:5px;margin:-26px auto 0;max-width:520px;position:relative;box-shadow:0 8px 24px #0a3a6622}
-.tabs{overflow-x:auto;max-width:760px!important}
+.tabbar{display:flex;gap:8px;align-items:center;margin:-26px auto 0;max-width:760px;position:relative}
+.tabs{flex:1;display:flex;gap:6px;background:var(--card);border:2px solid var(--edge);border-radius:16px;padding:5px;overflow-x:auto;box-shadow:0 8px 24px #0a3a6622;scrollbar-width:none}
 .tabs button{flex:1 0 auto;white-space:nowrap;background:transparent;display:flex;gap:8px;align-items:center;justify-content:center}
 .tabs button[aria-selected=true]{background:var(--sea);color:#fff}
-.tabs .plus{flex:0 0 44px;padding:0;font-size:24px;background:var(--sky)}
+.plus{flex:0 0 52px;height:52px;padding:0;font-size:28px;line-height:1;background:var(--btn);color:var(--btnInk);border:2px solid var(--edge);border-radius:16px;box-shadow:0 8px 24px #0a3a6622}
 .tabs .n{background:#ff7a59;color:#2b0d04;border-radius:99px;font-size:12px;padding:0 7px;line-height:20px}
 .pane{padding:22px 0 10px}
 .phead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
@@ -151,7 +151,7 @@ dialog .plain{padding:22px;display:grid;gap:12px}
 </div></header>
 <section class="hero"><div class="wrap"><h1 id="dayTitle"></h1><p class="sub" id="daySub"></p></div></section>
 <div class="wrap">
-  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="tabbar"><div class="tabs" role="tablist" id="tabs"></div><button class="plus" id="addDay" data-addday>+</button></div>
   <div id="view" class="pane"></div>
   <p class="note" id="foot"></p>
 </div>
@@ -289,7 +289,7 @@ function render(){
  $('dayTitle').textContent=tab==='ideas'?t('ideas'):dayName(tab);
  $('daySub').textContent=t(tab==='ideas'?'ideasP':'todayP');
  const ideas=plans.filter(p=>!isToday(p)), today=plans.filter(p=>isToday(p)&&p.date===tab).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
- $('tabs').innerHTML=`<button role="tab" data-tab="ideas" aria-selected="${tab==='ideas'}">${esc(t('ideas'))}<span class="n">${ideas.length}</span></button>`+days.map(d=>`<button role="tab" data-tab="${d}" aria-selected="${tab===d}">${esc(dayName(d))}<span class="n">${plans.filter(p=>isToday(p)&&p.date===d).length}</span></button>`).join('')+`<button class="plus" data-addday aria-label="${esc(t('addDay'))}" title="${esc(t('addDay'))}">+</button>`;
+ $('tabs').innerHTML=`<button role="tab" data-tab="ideas" aria-selected="${tab==='ideas'}">${esc(t('ideas'))}<span class="n">${ideas.length}</span></button>`+days.map(d=>`<button role="tab" data-tab="${d}" aria-selected="${tab===d}">${esc(dayName(d))}<span class="n">${plans.filter(p=>isToday(p)&&p.date===d).length}</span></button>`).join('');$('addDay').setAttribute('aria-label',t('addDay'));$('addDay').title=t('addDay');
  $('foot').textContent=(!SHARED?t('local'):syncState==='err'?t('syncErr'):t('shared'))+(trBroken&&trOn?' '+t('trFail'):'');
  if(tab==='ideas'){
   const sorted=[...ideas].sort((a,b)=>(b.votes||0)-(a.votes||0));
