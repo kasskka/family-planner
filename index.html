@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Family vacation planner</title>
-<meta name="claude:search" content="A family vacation planner with two parts: an ideas board where anyone pitches a plan with a description and map links, and a timeline for today where chosen plans get a time. Tap a plan to see its details. Switches between English and Spanish and can translate the plans. Ocean-blue look, like a travel itinerary app.">
+<meta name="claude:search" content="A family vacation planner. A plans board where anyone pitches a plan with a description and map links, plus day tabs (today, tomorrow, and more) where chosen plans get a time on a timeline. Tap a plan to see its details. Switches between English and Spanish and can translate the plans. Ocean-blue look, like a travel itinerary app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -116,8 +116,10 @@ textarea{min-height:90px;resize:vertical}
 .sw[aria-pressed=true]{border-color:var(--edge)}
 header .wrap{position:relative}
 .tabs{display:flex;gap:6px;background:var(--card);border:2px solid var(--edge);border-radius:16px;padding:5px;margin:-26px auto 0;max-width:520px;position:relative;box-shadow:0 8px 24px #0a3a6622}
-.tabs button{flex:1;background:transparent;display:flex;gap:8px;align-items:center;justify-content:center}
+.tabs{overflow-x:auto;max-width:760px!important}
+.tabs button{flex:1 0 auto;white-space:nowrap;background:transparent;display:flex;gap:8px;align-items:center;justify-content:center}
 .tabs button[aria-selected=true]{background:var(--sea);color:#fff}
+.tabs .plus{flex:0 0 44px;padding:0;font-size:24px;background:var(--sky)}
 .tabs .n{background:#ff7a59;color:#2b0d04;border-radius:99px;font-size:12px;padding:0 7px;line-height:20px}
 .pane{padding:22px 0 10px}
 .phead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
@@ -149,7 +151,7 @@ dialog .plain{padding:22px;display:grid;gap:12px}
 </div></header>
 <section class="hero"><div class="wrap"><h1 id="dayTitle"></h1><p class="sub" id="daySub"></p></div></section>
 <div class="wrap">
-  <div class="tabs" role="tablist"><button role="tab" id="tabIdeas" aria-selected="true"><span data-t="ideas"></span><span class="n" id="nIdeas"></span></button><button role="tab" id="tabToday" aria-selected="false"><span data-t="today"></span><span class="n" id="nToday"></span></button></div>
+  <div class="tabs" role="tablist" id="tabs"></div>
   <div id="view" class="pane"></div>
   <p class="note" id="foot"></p>
 </div>
@@ -170,6 +172,7 @@ dialog .plain{padding:22px;display:grid;gap:12px}
 <dialog id="dGo"><form id="fGo">
   <h2 data-t="addToday"></h2>
   <p class="hint2" id="goName"></p>
+  <label><span data-t="whichDay"></span><select id="gDay"></select></label>
   <div class="g2">
     <label><span data-t="time"></span><input id="gTime" type="time" required></label>
     <label><span data-t="until"></span><input id="gEnd" type="time"></label>
@@ -185,20 +188,20 @@ window.PLANNER_CONFIG = window.PLANNER_CONFIG || { supabaseUrl: "https://uxgfgin
 <script>
 {
 const S={
-en:{app:"Family Vacation Planner",settings:"Settings",themes:"Themes",language:"Language",todayWord:"Today",ideas:"Ideas",today:"Today's plan",
-ideasH:"Pitch a plan",ideasP:"Anyone can add an idea. Like the ones you want, then add the winners to today.",todayH:"What we're doing today",todayP:"Tap a plan to see the details and where it is.",
-newPlan:"New idea",editPlan:"Edit plan",planName:"What's the plan?",desc:"Description: what we'll do, what to bring",locs:"Locations",locsHelp:"Paste one link per line. You can put a name before it: Beach https://maps.app.goo.gl/...",
-time:"Time",until:"Until (optional)",writtenIn:"Written in",del:"Delete",cancel:"Cancel",save:"Save",addToday:"Add to today",backIdeas:"Back to ideas",edit:"Edit",like:"I'm in",
-noIdeas:"No ideas yet. Pitch the first one!",noToday:"Nothing planned for today yet. Pick an idea and add it here.",openLoc:"Open location",undo:"Undo",deleted:"Deleted",moved:"Added to today",
+en:{app:"Family Vacation Planner",settings:"Settings",themes:"Themes",language:"Language",todayWord:"Today",ideas:"Plans",tomorrow:"Tomorrow",addDay:"Add a day",removeDay:"Remove this day",whichDay:"Which day?",
+ideasH:"Pitch a plan",ideasP:"Anyone can pitch a plan. Tap I'm in on the ones you like, then add the winners to a day.",todayH:"What we're doing",todayP:"Tap a plan to see the details and where it is.",
+newPlan:"New plan",editPlan:"Edit plan",planName:"What's the plan?",desc:"Description: what we'll do, what to bring",locs:"Locations",locsHelp:"Paste one link per line. You can put a name before it: Beach https://maps.app.goo.gl/...",
+time:"Time",until:"Until (optional)",writtenIn:"Written in",del:"Delete",cancel:"Cancel",save:"Save",addToday:"Add to a day",backIdeas:"Back to plans",edit:"Edit",like:"I'm in",
+noIdeas:"No plans yet. Pitch the first one!",noToday:"Nothing planned for this day yet. Pick a plan and add it here.",openLoc:"Open location",undo:"Undo",deleted:"Deleted",moved:"Added",
 trFail:"Translation isn't available here, so plans show as written.",local:"Prototype: sample plans, and changes save on this device only.",shared:"Changes are shared with everyone who has the link.",syncErr:"Couldn't reach the shared plans. Showing the last saved copy.",
-details:"Tap for details",doneEarlier:"Earlier days are cleared from today's plan automatically."},
-es:{app:"Planificador de Vacaciones",settings:"Ajustes",themes:"Temas",language:"Idioma",todayWord:"Hoy",ideas:"Ideas",today:"Plan de hoy",
-ideasH:"Propón un plan",ideasP:"Cualquiera puede añadir una idea. Marca las que te gustan y añade las ganadoras a hoy.",todayH:"Lo que hacemos hoy",todayP:"Toca un plan para ver los detalles y dónde es.",
-newPlan:"Nueva idea",editPlan:"Editar plan",planName:"¿Cuál es el plan?",desc:"Descripción: qué haremos, qué llevar",locs:"Ubicaciones",locsHelp:"Pega un enlace por línea. Puedes poner un nombre antes: Playa https://maps.app.goo.gl/...",
-time:"Hora",until:"Hasta (opcional)",writtenIn:"Escrito en",del:"Borrar",cancel:"Cancelar",save:"Guardar",addToday:"Añadir a hoy",backIdeas:"Volver a ideas",edit:"Editar",like:"Me apunto",
-noIdeas:"Todavía no hay ideas. ¡Propón la primera!",noToday:"Todavía no hay nada para hoy. Elige una idea y añádela aquí.",openLoc:"Abrir ubicación",undo:"Deshacer",deleted:"Borrado",moved:"Añadido a hoy",
+details:"Tap for details",doneEarlier:"Past days clear out on their own."},
+es:{app:"Planificador de Vacaciones",settings:"Ajustes",themes:"Temas",language:"Idioma",todayWord:"Hoy",ideas:"Planes",tomorrow:"Mañana",addDay:"Añadir un día",removeDay:"Quitar este día",whichDay:"¿Qué día?",
+ideasH:"Propón un plan",ideasP:"Cualquiera puede proponer un plan. Toca Me apunto en los que te gustan y añade los ganadores a un día.",todayH:"Lo que haremos",todayP:"Toca un plan para ver los detalles y dónde es.",
+newPlan:"Nuevo plan",editPlan:"Editar plan",planName:"¿Cuál es el plan?",desc:"Descripción: qué haremos, qué llevar",locs:"Ubicaciones",locsHelp:"Pega un enlace por línea. Puedes poner un nombre antes: Playa https://maps.app.goo.gl/...",
+time:"Hora",until:"Hasta (opcional)",writtenIn:"Escrito en",del:"Borrar",cancel:"Cancelar",save:"Guardar",addToday:"Añadir a un día",backIdeas:"Volver a planes",edit:"Editar",like:"Me apunto",
+noIdeas:"Todavía no hay planes. ¡Propón el primero!",noToday:"Todavía no hay nada para este día. Elige un plan y añádelo aquí.",openLoc:"Abrir ubicación",undo:"Deshacer",deleted:"Borrado",moved:"Añadido",
 trFail:"La traducción no está disponible aquí, así que los planes se muestran como se escribieron.",local:"Prototipo: planes de ejemplo, y los cambios se guardan solo en este dispositivo.",shared:"Los cambios se comparten con todos los que tienen el enlace.",syncErr:"No se pudo conectar con los planes compartidos. Mostrando la última copia guardada.",
-details:"Toca para ver detalles",doneEarlier:"Los días anteriores se quitan del plan de hoy automáticamente."}};
+details:"Toca para ver detalles",doneEarlier:"Los días pasados se quitan solos."}};
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -208,6 +211,7 @@ const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${Str
 const TODAY=iso(new Date());
 let lang=ls.get('vp.lang')||((navigator.language||'').startsWith('es')?'es':'en');
 let trOn=true, trBroken=false, tab=ls.get('vp.tab')||'ideas', openId=null;
+if(tab!=='ideas'&&!/^\d{4}-\d\d-\d\d$/.test(tab))tab=TODAY;
 const myVotes=new Set(ls.get('vp.votes')||[]);
 const t=k=>S[lang][k]??S.en[k];
 
@@ -220,7 +224,7 @@ const SAMPLE=[
  {id:'s5',lang:'en',status:'pitch',votes:0,title:'Day trip to Chichén Itzá',desc:'Long day, about 2.5 hours each way. Hats, water and comfy shoes.',locs:[{label:'Chichén Itzá',url:'https://maps.google.com/?q=Chichen+Itza'}]}];
 
 // storage: Supabase when configured, else this device
-let plans=[], syncState='';
+let plans=[], extraDays=ls.get('vp.days')||[], syncState='';
 const store={
  async init(){
   if(!SHARED){plans=ls.get('vp.plans2')||structuredClone(SAMPLE);return}
@@ -234,7 +238,8 @@ const store={
  async pull(){
   const {data,error}=await this.db.from('plans').select('id,data');
   if(error){syncState='err';render();return}
-  syncState='ok';const fresh=data.map(r=>({...r.data,id:r.id}));
+  syncState='ok';const dr=data.find(r=>r.id==='_days');const fd=dr?.data?.days||[];if(JSON.stringify(fd)!==JSON.stringify(extraDays)){extraDays=fd;ls.set('vp.days',fd);render()}
+  const fresh=data.filter(r=>r.id!=='_days').map(r=>({...r.data,id:r.id}));
   if(JSON.stringify(fresh)!==JSON.stringify(plans)&&!document.querySelector('dialog[open]')){plans=fresh;ls.set('vp.cache',plans);render()}
  },
  async put(p){
@@ -243,6 +248,7 @@ const store={
   const {error}=await this.db.from('plans').upsert({id:p.id,data:p,updated_at:new Date().toISOString()});
   if(error){syncState='err';render()}
  },
+ async putDays(){ls.set('vp.days',extraDays);if(!SHARED)return;const {error}=await this.db.from('plans').upsert({id:'_days',data:{days:extraDays},updated_at:new Date().toISOString()});if(error){syncState='err';render()}},
  async remove(id){
   if(!SHARED){ls.set('vp.plans2',plans);return}
   ls.set('vp.cache',plans);
@@ -270,16 +276,20 @@ async function translate(text,from,to){
 const fT=s=>{if(!s)return'';const[h,m]=s.split(':').map(Number);return new Date(2000,0,1,h,m).toLocaleTimeString(lang,{hour:'numeric',minute:'2-digit'})};
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return''}};
 const locsHtml=p=>(p.locs||[]).filter(l=>/^https:\/\//i.test(l.url)).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${l.label?T(l.label,p.lang):esc(t('openLoc'))} <span>${esc(host(l.url))}</span></a>`).join('');
-const isToday=p=>p.status==='today'&&p.date===TODAY;
+const isToday=p=>p.status==='today'&&p.date>=TODAY;
+const pd=d=>{const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
+const addD=(d,n)=>{const x=pd(d);x.setDate(x.getDate()+n);return iso(x)};
+const dayList=()=>[...new Set([TODAY,...extraDays.filter(d=>d>=TODAY),...plans.filter(isToday).map(p=>p.date)])].sort();
+function dayName(d){if(d===TODAY)return t('todayWord');if(d===addD(TODAY,1))return t('tomorrow');const x=pd(d);const w=x.toLocaleDateString(lang,{weekday:'long'});return w.charAt(0).toUpperCase()+w.slice(1)+' '+x.getDate()}
 
 function render(){
  document.documentElement.lang=lang;
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
- $('dayTitle').textContent=t('todayWord');
+ const days=dayList(); if(tab!=='ideas'&&!days.includes(tab))tab=TODAY;
+ $('dayTitle').textContent=tab==='ideas'?t('ideas'):dayName(tab);
  $('daySub').textContent=t(tab==='ideas'?'ideasP':'todayP');
- const ideas=plans.filter(p=>!isToday(p)), today=plans.filter(isToday).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
- $('nIdeas').textContent=ideas.length;$('nToday').textContent=today.length;
- $('tabIdeas').setAttribute('aria-selected',tab==='ideas');$('tabToday').setAttribute('aria-selected',tab==='today');
+ const ideas=plans.filter(p=>!isToday(p)), today=plans.filter(p=>isToday(p)&&p.date===tab).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+ $('tabs').innerHTML=`<button role="tab" data-tab="ideas" aria-selected="${tab==='ideas'}">${esc(t('ideas'))}<span class="n">${ideas.length}</span></button>`+days.map(d=>`<button role="tab" data-tab="${d}" aria-selected="${tab===d}">${esc(dayName(d))}<span class="n">${plans.filter(p=>isToday(p)&&p.date===d).length}</span></button>`).join('')+`<button class="plus" data-addday aria-label="${esc(t('addDay'))}" title="${esc(t('addDay'))}">+</button>`;
  $('foot').textContent=(!SHARED?t('local'):syncState==='err'?t('syncErr'):t('shared'))+(trBroken&&trOn?' '+t('trFail'):'');
  if(tab==='ideas'){
   const sorted=[...ideas].sort((a,b)=>(b.votes||0)-(a.votes||0));
@@ -295,6 +305,7 @@ function render(){
    <div class="row1"><span class="time">${esc(time)}</span><h3>${T(p.title,p.lang)}</h3></div>
    <div class="more">${p.desc?`<p>${T(p.desc,p.lang)}</p>`:''}${locsHtml(p)?`<div class="locs">${locsHtml(p)}</div>`:''}
    <div class="acts"><button class="small ghost" data-edit="${esc(p.id)}">${esc(t('edit'))}</button><button class="small ghost" data-back="${esc(p.id)}">${esc(t('backIdeas'))}</button></div></div></article>`}).join('')}</div>`:`<div class="empty">${esc(t('noToday'))}</div>`}
+  ${!today.length&&tab!==TODAY?`<p><button class="ghost small" data-rmday="${tab}">${esc(t('removeDay'))}</button></p>`:''}
   <p class="note">${esc(t('doneEarlier'))}</p>`;
  }
 }
@@ -303,7 +314,9 @@ const find=id=>plans.find(x=>x.id===id);
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,[data-card],a');if(!el||el.tagName==='A')return;
  const d=el.dataset;
- if(el.id==='tabIdeas'||el.id==='tabToday'){tab=el.id==='tabIdeas'?'ideas':'today';ls.set('vp.tab',tab);openId=null;render()}
+ if(d.tab){tab=d.tab;ls.set('vp.tab',tab);openId=null;render();el.scrollIntoView?.({inline:'nearest',block:'nearest'})}
+ else if(d.addday!==undefined){const days=dayList();const nd=addD(days[days.length-1],1);extraDays=[...new Set([...extraDays.filter(x=>x>=TODAY),nd])].sort();store.putDays();tab=nd;ls.set('vp.tab',tab);render();$('tabs').scrollLeft=1e5}
+ else if(d.rmday){extraDays=extraDays.filter(x=>x!==d.rmday);store.putDays();tab=TODAY;render()}
  else if(d.new!==undefined)planForm();
  else if(d.edit)planForm(d.edit);
  else if(d.vote){const p=find(d.vote);if(myVotes.has(p.id)){myVotes.delete(p.id);p.votes=Math.max(0,(p.votes||0)-1)}else{myVotes.add(p.id);p.votes=(p.votes||0)+1}ls.set('vp.votes',[...myVotes]);store.put(p);render()}
@@ -344,15 +357,16 @@ $('pDel').onclick=()=>{const i=plans.findIndex(x=>x.id===editing);if(i<0)return;
  toast(t('deleted'),()=>{plans.splice(i,0,p);store.put(p);render()})};
 
 let goId=null;
-function goForm(id){goId=id;const p=find(id);$('goName').textContent=p.title;$('gTime').value=p.time||'';$('gEnd').value=p.end||'';$('dGo').showModal();$('gTime').focus()}
+function goForm(id){goId=id;const p=find(id);$('goName').textContent=p.title;
+ const days=dayList();$('gDay').innerHTML=days.map(d=>`<option value="${d}">${esc(dayName(d))}</option>`).join('');$('gDay').value=isToday(p)?p.date:(ls.get('vp.lastDay')&&days.includes(ls.get('vp.lastDay'))?ls.get('vp.lastDay'):TODAY);$('gDay').closest('label').style.display=days.length>1?'':'none';$('gTime').value=p.time||'';$('gEnd').value=p.end||'';$('dGo').showModal();$('gTime').focus()}
 $('fGo').addEventListener('submit',e=>{e.preventDefault();const p=find(goId);if(!p)return;const prev={...p};
- Object.assign(p,{status:'today',date:TODAY,time:$('gTime').value,end:$('gEnd').value});store.put(p);$('dGo').close();tab='today';ls.set('vp.tab',tab);openId=p.id;render();
+ const day=$('gDay').value||TODAY;ls.set('vp.lastDay',day);Object.assign(p,{status:'today',date:day,time:$('gTime').value,end:$('gEnd').value});store.put(p);$('dGo').close();tab=day;ls.set('vp.tab',tab);openId=p.id;render();
  toast(t('moved'),()=>{Object.assign(p,prev);store.put(p);tab='ideas';render()})});
 
 let tt,undoFn;function toast(msg,fn){undoFn=fn;$('tMsg').textContent=msg;$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',7000)}
 $('undo').onclick=()=>{undoFn?.();undoFn=null;$('toast').style.display='none'};
 
-addEventListener('claude:export',e=>e.detail.setRows('#view',plans.map(p=>({Plan:p.title,Status:isToday(p)?'Today':'Idea',Time:isToday(p)?p.time:'',Until:isToday(p)?p.end:'',Description:p.desc,Locations:(p.locs||[]).map(l=>(l.label?l.label+': ':'')+l.url).join(' | '),Votes:p.votes||0}))));
+addEventListener('claude:export',e=>e.detail.setRows('#view',plans.map(p=>({Plan:p.title,Status:isToday(p)?p.date:'Plan',Time:isToday(p)?p.time:'',Until:isToday(p)?p.end:'',Description:p.desc,Locations:(p.locs||[]).map(l=>(l.label?l.label+': ':'')+l.url).join(' | '),Votes:p.votes||0}))));
 
 render();
 store.init().then(render).catch(()=>{syncState='err';render()});
