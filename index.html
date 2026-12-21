@@ -166,7 +166,6 @@ dialog .plain{padding:22px;display:grid;gap:12px}
     <label><span data-t="time"></span><input id="pTime" type="time"></label>
     <label><span data-t="until"></span><input id="pEnd" type="time"></label>
   </div>
-  <label><span data-t="writtenIn"></span><select id="pLang"><option value="en">English</option><option value="es">Español</option></select></label>
   <div class="fb"><button type="button" class="del" id="pDel" data-t="del"></button><button type="button" class="ghost" data-close data-t="cancel"></button><button class="pri" data-t="save"></button></div>
 </form></dialog>
 
@@ -258,25 +257,37 @@ const store={
  }};
 
 // translation (MyMemory free API), cached on this device
-const trCache=ls.get('vp.trc')||{}; const pending=new Set(); let trTimer;
-function T(text,from){
- text=text||''; if(!text.trim()||!trOn||trBroken||!from||from===lang)return esc(text);
- const k=from+'|'+lang+'|'+text;
+// Translation: the language of each text is detected on its own, whatever the site language is.
+const trCache=ls.get('vp.trc2')||{}; const pending=new Set(); let trTimer;
+function T(text){
+ text=text||''; if(!text.trim()||!trOn)return esc(text);
+ const k=lang+'|'+text;
  if(k in trCache)return esc(trCache[k]);
- if(!pending.has(k)){pending.add(k);translate(text,from,lang).then(r=>{trCache[k]=r;ls.set('vp.trc',trCache);pending.delete(k);clearTimeout(trTimer);trTimer=setTimeout(render,150)}).catch(()=>{pending.delete(k);if(!trBroken){trBroken=true;render()}})}
+ if(!pending.has(k)){pending.add(k);translate(text,lang).then(r=>{trCache[k]=r;ls.set('vp.trc2',trCache);pending.delete(k);clearTimeout(trTimer);trTimer=setTimeout(render,150)}).catch(()=>{pending.delete(k);if(!trBroken){trBroken=true;render()}})}
  return esc(text);
 }
-async function translate(text,from,to){
+const ES_W=/\b(el|la|los|las|de|del|que|y|en|un|una|para|con|por|es|al|hay|ir|vamos|playa|comida|cena|nos|se|su|mañana|hoy|tarde|noche|traer|llevar)\b/gi;
+const EN_W=/\b(the|and|to|of|in|is|for|with|we|at|on|go|bring|our|lunch|dinner|beach|morning|night|let's|will|be|after|before)\b/gi;
+function guess(text){if(/[ñ¿¡áéíóú]/i.test(text))return'es';const e=(text.match(ES_W)||[]).length,n=(text.match(EN_W)||[]).length;return e>n?'es':n>e?'en':null}
+async function google(text,to){
+ const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+to+'&dt=t&q='+encodeURIComponent(text));
+ if(!r.ok)throw 0;const j=await r.json();
+ if(j[2]===to)return text;
+ return (j[0]||[]).map(x=>x[0]).join('')||text;
+}
+async function memory(text,to){
+ const from=guess(text)||(to==='es'?'en':'es'); if(from===to)return text;
  const parts=text.match(/[^.!?\n]+[.!?\n]*\s*/g)||[text]; const chunks=[];let cur='';
  for(const p of parts){if(cur&&(cur+p).length>450){chunks.push(cur);cur=''}cur+=p}if(cur)chunks.push(cur);
  const out=[];
  for(const c of chunks){const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(c)+'&langpair='+from+'|'+to);if(!r.ok)throw 0;const j=await r.json();if(String(j.responseStatus)!=='200')throw 0;out.push(j.responseData.translatedText)}
  const d=document.createElement('textarea');d.innerHTML=out.join(' ');return d.value;
 }
+async function translate(text,to){try{return await google(text,to)}catch(e){return await memory(text,to)}}
 
 const fT=s=>{if(!s)return'';const[h,m]=s.split(':').map(Number);return new Date(2000,0,1,h,m).toLocaleTimeString(lang,{hour:'numeric',minute:'2-digit'})};
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return''}};
-const locsHtml=p=>(p.locs||[]).filter(l=>/^https:\/\//i.test(l.url)).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${l.label?T(l.label,p.lang):esc(t('openLoc'))} <span>${esc(host(l.url))}</span></a>`).join('');
+const locsHtml=p=>(p.locs||[]).filter(l=>/^https:\/\//i.test(l.url)).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${l.label?T(l.label):esc(t('openLoc'))} <span>${esc(host(l.url))}</span></a>`).join('');
 const isToday=p=>p.status==='today'&&p.date>=TODAY;
 const pd=d=>{const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
 const addD=(d,n)=>{const x=pd(d);x.setDate(x.getDate()+n);return iso(x)};
@@ -296,15 +307,15 @@ function render(){
   const sorted=[...ideas].sort((a,b)=>(b.votes||0)-(a.votes||0));
   $('view').innerHTML=`<div class="phead"><div><h2>${esc(t('ideasH'))}</h2></div><button class="pri" data-new>+ ${esc(t('newPlan'))}</button></div>
   ${sorted.length?`<div class="ideas">${sorted.map(p=>{const o=openId===p.id;return `<article class="idea${o?' open':''}" data-card="${esc(p.id)}" tabindex="0" role="button" aria-expanded="${o}">
-   <div class="body"><h3>${T(p.title,p.lang)}</h3>${p.desc?`<p class="clip">${T(p.desc,p.lang)}</p>`:''}
+   <div class="body"><h3>${T(p.title)}</h3>${p.desc?`<p class="clip">${T(p.desc)}</p>`:''}
    <div class="more">${locsHtml(p)?`<div class="locs">${locsHtml(p)}</div>`:''}</div>
    <div class="acts"><button class="small vote" data-vote="${esc(p.id)}" aria-pressed="${myVotes.has(p.id)}">♥ ${esc(t('like'))} · ${p.votes||0}</button><button class="small pri" data-go="${esc(p.id)}">${esc(t('addToday'))}</button><button class="small ghost" data-edit="${esc(p.id)}">${esc(t('edit'))}</button></div>
    </div></article>`}).join('')}</div>`:`<div class="empty">${esc(t('noIdeas'))}</div>`}`;
  } else {
   $('view').innerHTML=`<div class="phead"><div><h2>${esc(t('todayH'))}</h2></div></div>
   ${today.length?`<div class="line">${today.map(p=>{const o=openId===p.id;const time=fT(p.time)+(p.end?' – '+fT(p.end):'');return `<article class="act${o?' open':''}" tabindex="0" role="button" aria-expanded="${o}" data-card="${esc(p.id)}">
-   <div class="row1"><span class="time">${esc(time)}</span><h3>${T(p.title,p.lang)}</h3></div>
-   <div class="more">${p.desc?`<p>${T(p.desc,p.lang)}</p>`:''}${locsHtml(p)?`<div class="locs">${locsHtml(p)}</div>`:''}
+   <div class="row1"><span class="time">${esc(time)}</span><h3>${T(p.title)}</h3></div>
+   <div class="more">${p.desc?`<p>${T(p.desc)}</p>`:''}${locsHtml(p)?`<div class="locs">${locsHtml(p)}</div>`:''}
    <div class="acts"><button class="small ghost" data-edit="${esc(p.id)}">${esc(t('edit'))}</button><button class="small ghost" data-back="${esc(p.id)}">${esc(t('backIdeas'))}</button></div></div></article>`}).join('')}</div>`:`<div class="empty">${esc(t('noToday'))}</div>`}
   ${!today.length&&tab!==TODAY?`<p><button class="ghost small" data-rmday="${tab}">${esc(t('removeDay'))}</button></p>`:''}
   <p class="note">${esc(t('doneEarlier'))}</p>`;
@@ -345,11 +356,11 @@ function parseLocs(txt){return txt.split('\n').map(s=>s.trim()).filter(Boolean).
 function planForm(id){const p=find(id);editing=id||null;
  $('fpT').textContent=p?t('editPlan'):t('newPlan');
  $('pTitle').value=p?.title||'';$('pDesc').value=p?.desc||'';$('pLocs').value=p?(p.locs||[]).map(l=>(l.label?l.label+' ':'')+l.url).join('\n'):'';
- $('pTime').value=p?.time||'';$('pEnd').value=p?.end||'';$('pLang').value=p?.lang||lang;
+ $('pTime').value=p?.time||'';$('pEnd').value=p?.end||'';
  $('timeRow').style.display=p&&isToday(p)?'':'none';
  $('pDel').style.display=p?'':'none';$('dPlan').showModal();$('pTitle').focus()}
 $('fPlan').addEventListener('submit',e=>{e.preventDefault();
- const data={title:$('pTitle').value.trim(),desc:$('pDesc').value.trim(),locs:parseLocs($('pLocs').value),lang:$('pLang').value};
+ const data={title:$('pTitle').value.trim(),desc:$('pDesc').value.trim(),locs:parseLocs($('pLocs').value)};
  let p=find(editing);
  if(p){Object.assign(p,data);if(isToday(p)){p.time=$('pTime').value||p.time;p.end=$('pEnd').value}}
  else{p={id:uid(),status:'pitch',votes:0,...data};plans.push(p);tab='ideas'}
