@@ -258,12 +258,12 @@ const store={
 
 // translation (MyMemory free API), cached on this device
 // Translation: the language of each text is detected on its own, whatever the site language is.
-const trCache=ls.get('vp.trc2')||{}; const pending=new Set(); let trTimer;
+const trCache=ls.get('vp.trc3')||{}; const pending=new Set(); let trTimer;
 function T(text){
  text=text||''; if(!text.trim()||!trOn)return esc(text);
  const k=lang+'|'+text;
  if(k in trCache)return esc(trCache[k]);
- if(!pending.has(k)){pending.add(k);translate(text,lang).then(r=>{trCache[k]=r;ls.set('vp.trc2',trCache);pending.delete(k);clearTimeout(trTimer);trTimer=setTimeout(render,150)}).catch(()=>{pending.delete(k);if(!trBroken){trBroken=true;render()}})}
+ if(!pending.has(k)){pending.add(k);translate(text,lang).then(r=>{trCache[k]=r;ls.set('vp.trc3',trCache);pending.delete(k);clearTimeout(trTimer);trTimer=setTimeout(render,150)}).catch(()=>{pending.delete(k);if(!trBroken){trBroken=true;render()}})}
  return esc(text);
 }
 const ES_W=/\b(el|la|los|las|de|del|que|y|en|un|una|para|con|por|es|al|hay|ir|vamos|playa|comida|cena|nos|se|su|mañana|hoy|tarde|noche|traer|llevar)\b/gi;
