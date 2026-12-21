@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -209,7 +209,7 @@ const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
 const CFG=window.PLANNER_CONFIG, SHARED=!!(CFG.supabaseUrl&&CFG.supabaseKey);
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const TODAY=iso(new Date());
-let lang=ls.get('vp.lang')||((navigator.language||'').startsWith('es')?'es':'en');
+let lang=ls.get('vp.lang')||'es';
 let trOn=true, trBroken=false, tab=ls.get('vp.tab')||'ideas', openId=null;
 if(tab!=='ideas'&&!/^\d{4}-\d\d-\d\d$/.test(tab))tab=TODAY;
 const myVotes=new Set(ls.get('vp.votes')||[]);
